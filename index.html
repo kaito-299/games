@@ -15,137 +15,246 @@
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
 <style>
-/* 上が宇宙、下へ行くほど夕焼け、いちばん下が海。ページを下がると、着陸していく */
-:root { color-scheme: dark; --ink: #f4f1ec; --soft: #c9cbe0; --volt: #7fe6ff; --gold: #ffc93c; }
+/* 入口は月の「置き場」。下へ行くと 宇宙 → 夕焼けの空 → 海 とつながる */
+:root { color-scheme: dark; --ink: #f6f3ee; --soft: #cdd2ea; --volt: #7fe6ff; --gold: #ffc93c; }
 * { box-sizing: border-box; min-width: 0; }
-html { scroll-behavior: smooth; }
-body { margin: 0; color: var(--ink); font: 500 17px/1.75 "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
-  background: linear-gradient(#04060f 0, #070c22 30%, #16235a 58%, #54497c 80%, #b3705f 100%) #04060f; overflow-x: clip; }
-img { display: block; max-width: 100%; height: auto; }
+body { margin: 0; color: var(--ink); background: #0a0e27; overflow-x: clip;
+  font: 500 17px/1.75 "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif; }
+img, svg { display: block; max-width: 100%; }
+img { height: auto; }
 a { color: inherit; }
-a:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+a:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; border-radius: 8px; }
 .in { width: min(1180px, 100% - 40px); margin-inline: auto; }
-header { padding: 28px 0 8px; }
-h1 { font-weight: 900; font-size: clamp(26px, 3.4vw, 38px); line-height: 1.2; margin: 0; }
-header p { margin: 6px 0 0; color: var(--soft); }
-h2 { font-weight: 900; font-size: clamp(38px, 5.6vw, 68px); line-height: 1.08; margin: 0 0 16px; }
-.lead { font-size: clamp(18px, 1.7vw, 21px); line-height: 1.7; margin: 0 0 24px; max-width: 30em; text-wrap: balance; word-break: auto-phrase; }
-.play { display: inline-block; background: var(--c); color: #0a0d1c; font-weight: 900; font-size: 20px; line-height: 1.2; text-decoration: none;
-  padding: 18px 40px; border-radius: 6px; }
-.play:hover { background: #fff; }
-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; margin: 28px 0 0; font-size: 16px; line-height: 1.6; }
+h1, h2 { font-weight: 900; line-height: 1.15; margin: 0; }
+h2 { font-size: clamp(36px, 5vw, 60px); }
+p { margin: 0; }
+.lead { font-size: clamp(17px, 1.6vw, 20px); margin: 16px 0 26px; max-width: 28em; text-wrap: pretty; }
+.play { display: inline-block; background: var(--c); color: #0a0d1c; font-weight: 900; font-size: 19px; line-height: 1.2; text-align: center; text-decoration: none;
+  padding: 17px 38px; border-radius: 99px; box-shadow: 0 5px 0 var(--d); transition: transform .12s, box-shadow .12s; }
+.play:hover { transform: translateY(2px); box-shadow: 0 3px 0 var(--d); }
+.play:active { transform: translateY(5px); box-shadow: 0 0 0 var(--d); }
+
+/* ── 入口 ── */
+#top { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; min-height: min(100svh, 820px);
+  background: linear-gradient(#0a0e27, #1b2563 62%, #3a4391); }
+#top .back { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+#top header { padding-top: clamp(36px, 7vh, 76px); }
+h1 { font-size: clamp(34px, 5.6vw, 68px); }
+#top header p { margin-top: 12px; color: var(--soft); font-size: clamp(16px, 1.5vw, 19px); word-break: auto-phrase; }
+#top { border-radius: 0 0 50% 50% / 0 0 44px 44px; }
+#top > .in:last-child { margin-top: auto; }
+.earth { position: absolute; z-index: -1; width: clamp(200px, 27vw, 344px); right: max(4vw, 50vw - 640px); top: 40px; }
+.yard { padding: 28px 0 clamp(36px, 6vh, 56px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 940px; gap: clamp(8px, 4vw, 60px); }
+.yard a { text-decoration: none; text-align: center; font-weight: 900; }
+.yard svg { width: min(100%, 300px); margin-inline: auto; overflow: visible; }
+.yard .ship { transition: transform .35s cubic-bezier(.3, 1.4, .5, 1); }
+.yard .fire { opacity: 0; transition: opacity .2s; }
+.yard a:hover .ship, .yard a:focus-visible .ship { transform: translateY(-22px); }
+.yard a:hover .fire, .yard a:focus-visible .fire { opacity: 1; }
+.yard b { display: block; color: #0d1230; font-size: clamp(17px, 2.5vw, 29px); line-height: 1.3; margin: 6px 0 12px; }
+.yard .play { padding: 14px clamp(24px, 4vw, 52px); }
+.v { --c: var(--volt); --d: #2b8fb3; }
+.l { --c: var(--gold); --d: #b9801a; }
+
+/* ── 遊びかた ── */
+.how { display: grid; gap: 14px; margin: 34px 0 0; }
+.how div { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 12px; align-items: baseline; }
 dt { font-weight: 900; color: var(--c); }
-dd { margin: 0; }
+dd { margin: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; line-height: 1.6; }
+dd span { white-space: nowrap; }
+kbd { display: inline-block; min-width: 30px; padding: 1px 8px; margin-right: 5px; text-align: center; font: inherit; font-weight: 700; font-size: 15px; line-height: 1.6;
+  color: #10152f; background: #f6f3ee; border-radius: 6px; box-shadow: 0 3px 0 #9aa2c6; }
 
-#volt { --c: var(--volt); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(28px, 5vw, 72px); align-items: center; padding: 28px 0 clamp(64px, 9vw, 120px); }
-.pair { display: grid; grid-template-columns: 1.5fr 1fr; gap: 14px; align-items: end; }
-.pair img { border-radius: 4px; }
+/* ── COSMO VOLT ── */
+#volt { background: radial-gradient(ellipse 60% 55% at 76% 48%, #17468a 0, transparent 100%), linear-gradient(#0a0e27, #0a0e27 72%, #2b2b4c); }
+#volt .in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 84px); align-items: center; padding-block: clamp(64px, 8vw, 112px) clamp(80px, 11vw, 150px); }
+.shots { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+.shots img { border-radius: 18px; border: 5px solid #232c5c; box-shadow: 0 18px 40px #0008; }
+.shots img:first-child { position: relative; z-index: 1; width: 112%; max-width: none; transform: rotate(-3deg); }
+.shots img:last-child { margin-top: 24%; transform: rotate(4deg); }
 
-#lander { --c: var(--gold); }
+/* ── 星めぐりランダー ── */
+#lander { background: linear-gradient(#2b2b4c, #2b2b4c min(40vw, 600px), #14498c min(63vw, 940px), #0f3a78); }
 .stage { position: relative; }
-.over { position: absolute; inset: 0 0 auto; padding-top: clamp(110px, 15vw, 230px); }
-.sky img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: 50% 52%; }
-.worlds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 32px 0 0; padding: 0; list-style: none; }
-.worlds img { border-radius: 4px; }
-.worlds li { font-size: 15px; }
-.worlds span { display: block; margin-top: 6px; }
+.stage > img { width: 100%; aspect-ratio: 3 / 2; max-height: 1000px; object-fit: cover; object-position: 50% 30%;
+  -webkit-mask-image: linear-gradient(transparent, #000 9%, #000 92%, transparent); mask-image: linear-gradient(transparent, #000 9%, #000 92%, transparent); }
+.over { position: absolute; inset: 0 0 auto; padding-top: clamp(80px, 11vw, 170px); }
+.over h2, .over .lead { text-shadow: 0 2px 14px #1a1a3acc; }
+.more { padding-block: 12px clamp(64px, 8vw, 110px); }
+#lander .how { margin-top: 0; }
+#lander .lead { max-width: 23em; }
+.worlds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 40px 0 0; padding: 0; list-style: none; }
+.worlds li { font-weight: 700; font-size: 16px; }
+.worlds img { border-radius: 14px; margin-bottom: 8px; }
 
-#voice { --c: var(--ink); margin-top: clamp(72px, 10vw, 130px); }
-#voice h2 { font-size: clamp(28px, 3.8vw, 46px); line-height: 1.25; word-break: keep-all; }
-.note { margin: 12px 0 0; font-size: 15px; }
+/* ── 感想 ── */
+#voice { --c: #f6f3ee; --d: #7f93bd; background: linear-gradient(#0f3a78, #0a2452); }
+#voice .in { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 48px; align-items: center; padding-block: clamp(20px, 3vw, 40px) clamp(64px, 8vw, 104px); }
+#voice h2 { font-size: clamp(28px, 3.6vw, 44px); word-break: keep-all; }
+#voice .lead { margin-bottom: 0; max-width: 34em; }
+#voice small { display: block; margin-top: 14px; font-size: 14px; text-align: center; color: var(--soft); }
 
-footer { margin-top: clamp(40px, 6vw, 80px); }
-footer svg { display: block; width: 100%; height: clamp(170px, 22vw, 300px); }
-.sea { background: #123f7c; padding: 4px 0 40px; font-size: 15px; }
-.sea p { margin: 0 0 8px; max-width: 46em; }
+footer { background: #0a2452; color: var(--soft); font-size: 15px; padding-bottom: 36px; }
+footer .in { border-top: 1px solid #ffffff2e; padding-top: 24px; display: grid; gap: 6px; }
 
 @media (max-width: 820px) {
-  #volt { grid-template-columns: minmax(0, 1fr); }
-  .over { position: static; padding-top: 28px; }
+  #volt .in { grid-template-columns: minmax(0, 1fr); }
+  .shots { max-width: 460px; width: 92%; margin-inline: auto; }
+  .earth { top: 215px; right: -46px; }
+  #lander { background: linear-gradient(#2b2b4c, #2b2b4c 45vw, #14498c 72vw, #0f3a78); }
+  .over { position: static; padding-top: 0; }
+  .stage > img { aspect-ratio: 4 / 3; }
+  .over .in { padding-top: 12px; }
+  .more { padding-top: 34px; }
   .worlds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .sky img { aspect-ratio: 4 / 3; }
-  .play { display: block; text-align: center; }
+  #voice .in { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  section:not(#top) .play { display: block; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (max-width: 480px) { .how div { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+@media (max-height: 520px) and (orientation: landscape) {
+  #top header { padding-top: 18px; }
+  #top header p { margin-top: 4px; font-size: 15px; line-height: 1.5; }
+  h1 { font-size: 34px; }
+  .earth { width: 150px; top: 16px; right: 16px; }
+  .yard { padding: 6px 0 24px; }
+  .yard svg { width: 150px; }
+  .yard b { font-size: 17px; margin: 0 0 4px; }
+  .yard .play { padding: 10px 36px; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
 
-<header class="in">
-  <h1>ちいさなゲーム置き場</h1>
-  <p>自作のブラウザゲームを2本置いています。無料、インストールなしで、PCでもスマホでも遊べます。</p>
-</header>
+<section id="top">
+  <svg class="back" viewBox="0 0 1440 820" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe3f5"/><stop offset="1" stop-color="#9aa3d0"/></linearGradient>
+      <linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a93c9"/><stop offset="1" stop-color="#6b75b3"/></linearGradient>
+    </defs>
+    <g fill="#fff">
+      <circle cx="560" cy="26" r="2"/><circle cx="830" cy="24" r="2"/><circle cx="905" cy="260" r="2"/><circle cx="640" cy="300" r="2"/><circle cx="480" cy="250" r="2"/>
+      <circle cx="1350" cy="90" r="3"/><circle cx="1400" cy="330" r="2"/><circle cx="960" cy="110" r="2"/><circle cx="1320" cy="420" r="2"/><circle cx="780" cy="390" r="3"/><circle cx="110" cy="330" r="2"/>
+      <circle cx="60" cy="60" r="2"/><circle cx="330" cy="40" r="2"/><circle cx="260" cy="400" r="2"/><circle cx="1010" cy="430" r="2"/><circle cx="1250" cy="30" r="2"/><circle cx="560" cy="440" r="2"/>
+    </g>
+    <path d="M0 600Q120 545 260 575T520 560 800 585 1080 548 1300 575 1440 555V820H0Z" fill="url(#far)"/>
+    <path d="M0 668Q360 612 760 640T1440 628V820H0Z" fill="url(#ground)"/>
+    <g fill="#7e88bd"><ellipse cx="1220" cy="690" rx="92" ry="17"/><ellipse cx="1350" cy="765" rx="56" ry="11"/><ellipse cx="60" cy="735" rx="80" ry="14"/><ellipse cx="1060" cy="775" rx="40" ry="8"/></g>
+    <g fill="#c3c9e6"><ellipse cx="1226" cy="695" rx="80" ry="11"/><ellipse cx="1354" cy="768" rx="47" ry="7"/><ellipse cx="66" cy="739" rx="69" ry="9"/><ellipse cx="1063" cy="777" rx="33" ry="5"/></g>
+  </svg>
+
+  <svg class="earth" viewBox="958 43 344 344" aria-hidden="true">
+    <clipPath id="ec"><circle cx="1130" cy="215" r="150"/></clipPath>
+    <circle cx="1130" cy="215" r="172" fill="#7fb6ff" opacity=".14"/>
+    <g clip-path="url(#ec)">
+      <circle cx="1130" cy="215" r="150" fill="#2f7fd6"/>
+      <path d="M1000 130Q1050 70 1120 88T1190 140 1130 185 1090 235 1020 205ZM1160 235Q1215 205 1262 240T1240 330 1180 345 1160 290ZM1035 300Q1070 285 1090 315T1060 350Z" fill="#58b368"/>
+      <path d="M985 235Q1060 215 1120 240T1230 215L1230 232Q1180 258 1110 256T985 252ZM1080 128Q1140 112 1210 130L1200 142Q1140 130 1085 140Z" fill="#fff" opacity=".85"/>
+      <path d="M1130 65A150 150 0 0 1 1130 365A150 150 0 0 0 1235 215 150 150 0 0 0 1130 65Z" fill="#0d1b52" opacity=".5"/>
+    </g>
+  </svg>
+
+  <header class="in">
+    <h1>ちいさなゲーム置き場</h1>
+    <p>自作のブラウザゲームを2本置いています。<br>無料、インストールなしで、PCでもスマホでも遊べます。</p>
+  </header>
+
+  <div class="in"><div class="yard">
+    <a class="v" href="cosmovolt/index.html" aria-label="COSMO VOLTで遊ぶ">
+      <svg viewBox="0 0 300 250" aria-hidden="true">
+        <ellipse cx="150" cy="222" rx="140" ry="24" fill="#5b659f"/><ellipse cx="150" cy="214" rx="140" ry="24" fill="#2a3266"/>
+        <ellipse cx="150" cy="214" rx="118" ry="18" fill="none" stroke="#7fe6ff" stroke-width="4" stroke-dasharray="20 12"/>
+        <g class="ship">
+          <path class="fire" d="M134 196H166L150 250Z" fill="#ff9d2e"/>
+          <path d="M112 120 60 142 48 196 92 208 118 176Z" fill="#fff"/><path d="M60 142 48 196 92 208 84 170Z" fill="#b9c4e4"/>
+          <path d="M188 120 240 142 252 196 208 208 182 176Z" fill="#dfe5f6"/><path d="M240 142 252 196 208 208 216 170Z" fill="#94a1cc"/>
+          <path d="M150 12Q176 78 180 150L170 200H130L120 150Q124 78 150 12Z" fill="#fff"/>
+          <path d="M150 12Q176 78 180 150L170 200H150Z" fill="#c3cde9"/>
+          <path d="M150 84Q164 108 162 136 150 146 138 136 136 108 150 84Z" fill="#1c6fa8"/><path d="M150 84Q136 108 138 136L146 140Q142 110 150 84Z" fill="#7fe6ff"/>
+          <path d="M130 200H170L166 210H134Z" fill="#48538a"/><path d="M64 146 58 172 78 178 84 152ZM236 146 242 172 222 178 216 152Z" fill="#35c4ec"/>
+        </g>
+      </svg>
+      <b>COSMO VOLT</b><span class="play">遊ぶ</span>
+    </a>
+    <a class="l" href="hoshimeguri/index.html" aria-label="星めぐりランダーで遊ぶ">
+      <svg viewBox="0 0 300 250" aria-hidden="true">
+        <ellipse cx="150" cy="222" rx="140" ry="24" fill="#5b659f"/><ellipse cx="150" cy="214" rx="140" ry="24" fill="#2a3266"/>
+        <ellipse cx="150" cy="214" rx="118" ry="18" fill="none" stroke="#ffc93c" stroke-width="4" stroke-dasharray="20 12"/>
+        <g class="ship">
+          <path class="fire" d="M128 182H172L150 248Z" fill="#ff9d2e"/>
+          <path d="M116 150 76 206M184 150 224 206" stroke="#8d99c4" stroke-width="9" stroke-linecap="round"/>
+          <path d="M60 208H92M208 208H240" stroke="#f6f3ee" stroke-width="10" stroke-linecap="round"/>
+          <path d="M110 66H190V152H110Z" fill="#eef1fb"/><path d="M158 66H190V152H158Z" fill="#bcc6e3"/>
+          <path d="M150 8Q184 34 190 68H110Q116 34 150 8Z" fill="#e2564b"/><path d="M150 8Q184 34 190 68H158Q162 34 150 8Z" fill="#b23a3a"/>
+          <rect x="126" y="82" width="48" height="26" rx="6" fill="#2a3266"/><rect x="130" y="86" width="40" height="18" rx="3" fill="#43b6f0"/>
+          <circle cx="137" cy="127" r="6" fill="#e2564b"/><circle cx="163" cy="127" r="6" fill="#ffc93c"/>
+          <path d="M112 152H188L176 186H124Z" fill="#48538a"/><path d="M158 152H188L176 186H156Z" fill="#343d70"/>
+        </g>
+      </svg>
+      <b>星めぐりランダー</b><span class="play">遊ぶ</span>
+    </a>
+  </div></div>
+</section>
 
 <main>
-  <section id="volt" class="in">
+  <section id="volt" class="v"><div class="in">
     <div>
       <h2>COSMO VOLT</h2>
-      <p class="lead">ミッションを選んで出撃し、手に入れたパーツで機体を組みかえていく縦スクロールシューティング。</p>
+      <p class="lead">ミッションを選んで出撃し、手に入れたパーツで機体を組みかえていく縦スクロールシューティング。3種類の機体と、ボス討伐や護衛など5種類のミッション。撃墜されるまで進むエンドレス出撃もあります。</p>
       <a class="play" href="cosmovolt/index.html">COSMO VOLTで遊ぶ</a>
-      <dl>
-        <dt>中身</dt><dd>3種類の機体と、ボス討伐や護衛など5種類のミッション。撃墜されるまで進むエンドレス出撃も。</dd>
-        <dt>PC</dt><dd>矢印キーで移動、Zでショット、Xでボム、Cでスキル</dd>
-        <dt>スマホ</dt><dd>ドラッグで移動、ショットは自動。2本目の指でボム</dd>
+      <dl class="how">
+        <div><dt>PC</dt><dd><span><kbd>矢印</kbd>移動</span><span><kbd>Z</kbd>ショット</span><span><kbd>X</kbd>ボム</span><span><kbd>C</kbd>スキル</span></dd></div>
+        <div><dt>スマホ</dt><dd>ドラッグで移動、ショットは自動。2本目の指でボム</dd></div>
       </dl>
     </div>
-    <div class="pair">
+    <div class="shots">
       <img src="img/volt-boss.jpg" width="960" height="1440" alt="ボス「母艦」のコアを撃つ自機。まわりに敵の弾が広がっている">
-      <img src="img/volt-warning.jpg" width="960" height="1440" alt="ボスの登場を知らせるWARNINGの文字" loading="lazy">
+      <img src="img/volt-warning.jpg" width="960" height="1440" alt="ボスの登場を知らせるWARNINGの文字">
     </div>
-  </section>
+  </div></section>
 
-  <section id="lander">
+  <section id="lander" class="l">
     <div class="stage">
-      <div class="sky"><img src="img/lander-earth.jpg" width="1278" height="959" alt="夕焼けの海で、ゆれる船の着陸台へ降りていくロケット"></div>
+      <img src="img/lander-earth.jpg" width="1278" height="959" alt="夕焼けの海で、ゆれる船の着陸台へ降りていくロケット">
       <div class="over"><div class="in">
-          <h2>星めぐりランダー</h2>
-          <p class="lead">エンジンを少しずつ噴いて、太陽系の星々にそっと降りる着陸ゲーム。</p>
-          <a class="play" href="hoshimeguri/index.html">星めぐりランダーで遊ぶ</a>
+        <h2>星めぐり<wbr>ランダー</h2>
+        <p class="lead">エンジンを少しずつ噴いて、太陽系の星々にそっと降りる着陸ゲーム。</p>
+        <a class="play" href="hoshimeguri/index.html">星めぐりランダーで遊ぶ</a>
       </div></div>
     </div>
-    <div class="in">
-        <dl>
-          <dt>中身</dt><dd>月から海王星まで9つの星、全45ステージ。星ごとに重力も風も地形もちがう。</dd>
-          <dt>PC</dt><dd>↑キーでエンジン、←→キーで機体を傾ける、Rでやり直し</dd>
-          <dt>スマホ</dt><dd>画面の3つのボタン。縦向きでも横向きでも遊べる</dd>
-        </dl>
+    <div class="in more">
+      <dl class="how">
+        <div><dt>PC</dt><dd><span><kbd>↑</kbd>エンジン</span><span><kbd>←</kbd><kbd>→</kbd>機体を傾ける</span><span><kbd>R</kbd>やり直し</span></dd></div>
+        <div><dt>スマホ</dt><dd>画面の3つのボタン。縦向きでも横向きでも遊べる</dd></div>
+        <div><dt>ステージ</dt><dd>月から海王星まで9つの星、全45ステージ。星ごとに重力も風も地形もちがう</dd></div>
+      </dl>
       <ul class="worlds">
-        <li><img src="img/lander-mercury.jpg" width="1278" height="959" alt="" loading="lazy"><span>水星の大断崖</span></li>
-        <li><img src="img/lander-mars.jpg" width="1278" height="959" alt="" loading="lazy"><span>火星のつむじ風</span></li>
-        <li><img src="img/lander-saturn.jpg" width="1278" height="959" alt="" loading="lazy"><span>土星の環と風</span></li>
-        <li><img src="img/lander-uranus.jpg" width="1278" height="959" alt="" loading="lazy"><span>天王星の凍える風</span></li>
+        <li><img src="img/lander-mercury.jpg" width="1278" height="959" alt="" loading="lazy">水星の大断崖</li>
+        <li><img src="img/lander-mars.jpg" width="1278" height="959" alt="" loading="lazy">火星のつむじ風</li>
+        <li><img src="img/lander-saturn.jpg" width="1278" height="959" alt="" loading="lazy">土星の環と風</li>
+        <li><img src="img/lander-uranus.jpg" width="1278" height="959" alt="" loading="lazy">天王星の凍える風</li>
       </ul>
     </div>
   </section>
 
-  <section id="voice" class="in">
-    <h2>遊んだ感想を<wbr>聞かせてください</h2>
-    <p class="lead">よかった所も、困った所も、次のゲーム作りの参考にします。ログインも名前もいりません。</p>
-    <a class="play" href="https://docs.google.com/forms/d/e/1FAIpQLSfURbjZ6nsekx6_3CUMm6A79CULUnwlSPeI1Up29LnJ5Ng0uw/viewform" target="_blank" rel="noopener">感想を送る</a>
-    <p class="note">Googleフォームが開きます。</p>
-  </section>
+  <section id="voice"><div class="in">
+    <div>
+      <h2>遊んだ感想を<wbr>聞かせてください</h2>
+      <p class="lead">よかった所も、困った所も、次のゲーム作りの参考にします。ログインも名前もいりません。</p>
+    </div>
+    <div>
+      <a class="play" href="https://docs.google.com/forms/d/e/1FAIpQLSfURbjZ6nsekx6_3CUMm6A79CULUnwlSPeI1Up29LnJ5Ng0uw/viewform" target="_blank" rel="noopener">感想を送る</a>
+      <small>Googleフォームが開きます</small>
+    </div>
+  </div></section>
 </main>
 
-<footer>
-  <svg viewBox="0 0 1200 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <path d="M0 176 150 120 290 150 470 96 640 142 820 104 1000 150 1200 112V260H0Z" fill="#3b355f"/>
-    <path d="M0 196Q100 184 200 196T400 196T600 196T800 196T1000 196T1200 196V260H0Z" fill="#1b5aa6"/>
-    <g transform="rotate(-2 860 190)">
-      <path d="M745 178H975L950 218H775Z" fill="#e9e6e0"/><path d="M757 198H962L950 218H775Z" fill="#c8483f"/>
-      <path d="M760 170H960V179H760Z" fill="#1d2440"/><path d="M768 170H952" stroke="#ffc93c" stroke-width="4" stroke-dasharray="12 8"/>
-      <path d="M843 146 828 169M877 146 892 169" stroke="#aeb6cc" stroke-width="5" stroke-linecap="round"/>
-      <path d="M860 70Q884 96 881 150H839Q836 96 860 70Z" fill="#eef1f8"/><path d="M860 70Q884 96 881 150H862Q872 100 860 70Z" fill="#b4bdd6"/>
-      <path d="M860 70Q871 82 876 97H844Q849 82 860 70Z" fill="#c8483f"/><circle cx="860" cy="115" r="9" fill="#2f7fd6" stroke="#1d2440" stroke-width="3"/>
-    </g>
-    <path d="M0 214Q75 202 150 214T300 214T450 214T600 214T750 214T900 214T1050 214T1200 214V260H0Z" fill="#123f7c"/>
-  </svg>
-  <div class="sea"><div class="in">
-    <p>ゲームの記録は、遊んだブラウザの中にだけ保存されます。ブラウザのデータを消すと、記録も消えます。</p>
-    <p>音が出ます。各ゲームの設定で消せます。</p>
-    <p>© 2026 ちいさなゲーム置き場</p>
-  </div></div>
-</footer>
+<footer><div class="in">
+  <p>ゲームの記録は、遊んだブラウザの中にだけ保存されます。ブラウザのデータを消すと、記録も消えます。</p>
+  <p>音が出ます。各ゲームの設定で消せます。</p>
+  <p>© 2026 ちいさなゲーム置き場</p>
+</div></footer>
 </body>
 </html>
