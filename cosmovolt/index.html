@@ -34,7 +34,7 @@ canvas{display:block;background:#02030a}
 #ui .btn{flex:1;background:#18284a;border:1px solid #8cf;color:#fff;border-radius:6px;font-size:15px}
 #ui .btn.main{background:#1f6fd0;border-color:#9ef}
 #ui .btn:disabled{opacity:.35;cursor:default}
-#ui button:focus-visible,#ui .btn:hover:not(:disabled),#ui .card:hover,#ui .part:hover{outline:2px solid #ffd23a;outline-offset:-1px}
+#ui button:focus-visible,#ui input:focus-visible,#ui .btn:hover:not(:disabled),#ui .card:hover,#ui .part:hover{outline:2px solid #ffd23a;outline-offset:-1px}
 #ui .card,#ui .part{box-sizing:border-box}
 #ui .card{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#0e1830;border:1px solid #2a3a5a;border-radius:8px;padding:10px;margin-bottom:8px;color:#dde}
 #ui .card.endless{background:#1a1030;border-color:#5a3a8a}
@@ -80,6 +80,10 @@ canvas{display:block;background:#02030a}
 #ui .opts{display:flex;gap:6px}
 #ui .opt{flex:1;background:#0e1830;border:1px solid #2a3a5a;border-radius:6px;padding:10px 0;color:#9ab;font-size:15px}
 #ui .opt.on{background:#18284a;color:#fff;border:2px solid #8cf}
+#ui .vol{display:flex;align-items:center;gap:12px;margin-top:8px;font-size:15px}
+#ui .vol input{flex:1;min-width:0;height:36px;margin:0;accent-color:#8cf;cursor:pointer;touch-action:pan-y}
+#ui .vol output{width:52px;text-align:right;color:#fff}
+#ui .vol.off{opacity:.5}
 /* 開発者モードのパネル (遊ぶ場所の外に置く。せまい画面では下に出す) */
 #dev{position:fixed;right:0;top:0;bottom:0;width:300px;display:none;flex-direction:column;box-sizing:border-box;background:#070b16;border-left:1px solid #24405a;
   color:#cfdcec;font:12px/1.4 "Segoe UI","Meiryo",sans-serif;touch-action:auto;z-index:5}
@@ -325,18 +329,23 @@ const TYPES = {
 let diff = clamp(+store.get('cosmovolt_diff', 1) || 0, 0, 2);
 const D = () => DIFFS[diff];
 const hiKey = () => 'cosmovolt_hi' + (diff === 1 ? '' : '_' + diff);
-let soft = store.get('cosmovolt_soft', '0') === '1';     // (J-3) 揺れ・フラッシュひかえめ
+const SOFT_NAMES = ['あり', 'なし'];      // 揺れ・フラッシュ
+let soft = store.get('cosmovolt_soft', '0') === '0' ? 0 : 1;     // (J-3) 0:あり 1:なし（前の「ひかえめ」を選んでいた人は「なし」になる）
+function setSoft(n) { soft = n; store.set('cosmovolt_soft', n); if (soft) { shakeT = 0; flash = 0; } }      // 「なし」にしたら、いま出ている分もすぐ止める
 
 // =====================================================================
 //  サウンド (I-2: 重要度で音量を決める / I-9: アタック強め、残響ほどほど)
 // =====================================================================
 let ac = null, master = null, noiseBuf = null, muted = store.get('cosmovolt_mute', '0') === '1';
-function setMute(m) { muted = m; store.set('cosmovolt_mute', muted ? '1' : '0'); if (master) master.gain.value = muted ? 0 : 1; }
+let vol = clamp(Math.round(+store.get('cosmovolt_vol', '100')) || 100, 1, 100);      // 全体の音量（1〜100%）
+const masterVol = () => muted ? 0 : (vol / 100) ** 2;                                // 耳に聞こえる大きさに近づけるため、2 乗してから使う
+function setMute(m) { muted = m; store.set('cosmovolt_mute', muted ? '1' : '0'); if (master) master.gain.value = masterVol(); }
+function setVol(n) { vol = clamp(Math.round(n), 1, 100); store.set('cosmovolt_vol', vol); setMute(false); }      // 音が OFF のときに動かしたら ON に戻す
 function ensureAudio() {
   if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
   try {
     ac = new (window.AudioContext || window.webkitAudioContext)();
-    master = ac.createGain(); master.gain.value = muted ? 0 : 1; master.connect(ac.destination);
+    master = ac.createGain(); master.gain.value = masterVol(); master.connect(ac.destination);
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -451,10 +460,13 @@ addEventListener('keydown', e => {
   if (devKey(e)) return;                                                   // 開発者モードのキー
   if (state === 'hangar' || state === 'result') { uiKey(e); return; }      // 格納庫と結果画面はHTMLのボタンで操作
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  if (state === 'play' && paused && PAUSE_BTN[pauseView][pauseSel].act === 'vol' && ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) {      // 音量：左右で変える（押しっぱなしでも動く）
+    ensureAudio(); setVol(vol + (e.code === 'ArrowRight' || e.code === 'KeyD' ? 1 : -1)); if (!e.repeat) SE.item(); return;
+  }
   if (e.repeat) return;
   keys[e.code] = true; lastInput = 'key'; ensureAudio();
   if (e.code === 'KeyM') { setMute(!muted); note(muted ? '音 OFF' : '音 ON'); }
-  if (e.code === 'KeyV') { soft = !soft; store.set('cosmovolt_soft', soft ? '1' : '0'); note('ゆれ・光 ' + (soft ? 'ひかえめ' : 'ふつう')); SE.select(); }
+  if (e.code === 'KeyV') { setSoft(1 - soft); note('ゆれ・光 ' + SOFT_NAMES[soft]); SE.select(); }
   if (e.code === 'KeyF') toggleFull();
   if (state === 'play' && paused && pauseView !== 'menu' && e.code === 'Escape') pauseBack();      // 設定・遊び方からは、まずメニューに戻る
   else if (state === 'play' && (e.code === 'KeyP' || e.code === 'Escape')) setPause(!paused);
@@ -490,7 +502,8 @@ cv.addEventListener('pointerdown', e => {
   if (paused) {                                  // メニューのボタンか、それより上のどこかを押したら再開
     const list = PAUSE_BTN[pauseView], i = list.findIndex(r => cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h);
     if (i >= 0) {
-      if (list[i].act === 'full' && e.pointerType !== 'mouse') { pauseSel = i; addEventListener('pointerup', toggleFull, { once: true }); }      // 指のときは、離した瞬間でないとブラウザが全画面を許さない
+      if (list[i].act === 'vol') { pauseSel = i; volDrag = e.pointerId; volAt(cx); }
+      else if (list[i].act === 'full' && e.pointerType !== 'mouse') { pauseSel = i; addEventListener('pointerup', toggleFull, { once: true }); }      // 指のときは、離した瞬間でないとブラウザが全画面を許さない
       else pauseDo(i);
     } else if (pauseView === 'menu' && cy < list[0].y - 16) setPause(false);      // ボタンのすき間では動かさない (押しまちがい防止)
     return;
@@ -509,6 +522,7 @@ cv.addEventListener('pointerdown', e => {
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 });
 addEventListener('pointermove', e => {
+  if (volDrag === e.pointerId) { volAt(evPos(e)[0]); return; }
   const p = pointers.get(e.pointerId);
   if (!p) return;
   if (state === 'play' && !paused && !draft && hitStop <= 0 && player.dead <= 0 && !player.dying && pointers.keys().next().value === e.pointerId) {
@@ -519,7 +533,7 @@ addEventListener('pointermove', e => {
   }
   p.x = e.clientX; p.y = e.clientY;
 });
-const pUp = e => pointers.delete(e.pointerId);
+const pUp = e => { if (volDrag === e.pointerId) { volDrag = null; SE.item(); } pointers.delete(e.pointerId); };
 addEventListener('pointerup', pUp); addEventListener('pointercancel', pUp);
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -1055,10 +1069,13 @@ const PSB = { x: W - 22, y: 24, r: 14 };      // ポーズボタンの場所 (�
 const pauseBtn = (y, act, s) => ({ x: 90, y, w: 300, h: 50, act, s });
 const PAUSE_BTN = {                           // ポーズの画面ごとのボタン (s が関数のものは、いまの設定を出す)
   menu: [pauseBtn(210, 'resume', '再開'), pauseBtn(274, 'settings', '設定'), pauseBtn(338, 'hangar', '格納庫へ'), pauseBtn(402, 'help', '遊び方')],
-  settings: [pauseBtn(210, 'mute', () => '音：' + (muted ? 'OFF' : 'ON')), pauseBtn(274, 'soft', () => 'ゆれ・光：' + (soft ? 'ひかえめ' : 'ふつう')),
-             pauseBtn(338, 'full', () => '全画面：' + (isFull() ? 'ON' : 'OFF')), pauseBtn(430, 'back', '戻る')],
+  settings: [pauseBtn(210, 'mute', () => '音：' + (muted ? 'OFF' : 'ON')), pauseBtn(274, 'vol', '音量'), pauseBtn(338, 'soft', () => 'ゆれ・光：' + SOFT_NAMES[soft]),
+             pauseBtn(402, 'full', () => '全画面：' + (isFull() ? 'ON' : 'OFF')), pauseBtn(494, 'back', '戻る')],
   help: [pauseBtn(560, 'back', '戻る')],
 };
+const VOLB = { x: 172, w: 136 };              // ポーズの音量のつまみが動く範囲
+let volDrag = null;                           // 音量のつまみを動かしている指
+const volAt = x => setVol(1 + clamp((x - VOLB.x) / VOLB.w, 0, 1) * 99);
 let pauseView = 'menu', pauseSel = 0, pauseAsk = -1;      // 出している画面 / 選んでいるボタン / 「もう一度押すと やめる」を出しているボタン
 function setPause(on) { paused = on; pauseView = 'menu'; pauseSel = 0; pauseAsk = -1; if (on) SE.select(); }
 function pauseBack() {                        // 設定・遊び方 → メニュー (さっき押したボタンを選んだ状態に戻す)
@@ -1071,11 +1088,12 @@ function pauseDo(i) {
     quitPlay(); return;
   }
   pauseSel = i; pauseAsk = -1;
+  if (a === 'vol') { SE.item(); return; }
   if (a === 'resume') setPause(false);
   else if (a === 'back') { pauseBack(); return; }
   else if (a === 'settings' || a === 'help') { pauseView = a; pauseSel = 0; }
   else if (a === 'mute') setMute(!muted);
-  else if (a === 'soft') { soft = !soft; store.set('cosmovolt_soft', soft ? '1' : '0'); }
+  else if (a === 'soft') setSoft(1 - soft);
   else if (a === 'full') toggleFull();
   SE.select();
 }
@@ -1232,7 +1250,8 @@ function settingsHTML() {          // 設定: 難易度・音・ゆれ (J-3: 遊
     '<div class="row"><span>得点</span><span class="v">×' + d.score + '</span></div>' +
     '<div class="sub" style="margin-top:6px">次の出撃から変わる。ハイスコアは難易度ごとに記録される（いまの ' + d.name + '：' + hi + '）</div>' +
     '<div class="sec">音</div><div class="opts">' + opt('mute', 0, !muted, 'ON') + opt('mute', 1, muted, 'OFF') + '</div>' +
-    '<div class="sec">画面のゆれ・光</div><div class="opts">' + opt('soft', 0, !soft, 'ふつう') + opt('soft', 1, soft, 'ひかえめ') + '</div>' +
+    '<div class="vol' + (muted ? ' off' : '') + '"><label for="vol">音量</label><input id="vol" type="range" min="1" max="100" step="1" value="' + vol + '"><output for="vol">' + vol + '%</output></div>' +
+    '<div class="sec">画面のゆれ・光</div><div class="opts">' + SOFT_NAMES.map((n, i) => opt('soft', i, i === soft, n)).join('') + '</div>' +
     '<div class="sec">全画面</div><div class="opts">' + opt('full', 1, isFull(), 'ON') + opt('full', 0, !isFull(), 'OFF') + '</div>' +
     '<div class="sub" style="margin-top:6px">ON にすると、次からはスタートしたときに全画面になる。ゲーム中も M キー（音）・V キー（ゆれ・光）・F キー（全画面）で切り替えられる</div>' +
     (DEV_BUILD ? '<div class="sec">開発者モード</div><div class="opts">' + opt('devmode', 1, dev.on, 'ON') + opt('devmode', 0, !dev.on, 'OFF') + '</div>' +
@@ -1309,7 +1328,7 @@ uiEl.addEventListener('click', e => {
     else if (a === 'devmode') { devToggle(v === '1'); SE.select(); }
     else if (a === 'mute') { setMute(v === '1'); SE.select(); }
     else if (a === 'full') { fullPref = v === '1'; store.set('cosmovolt_full', fullPref ? '1' : '0'); setFull(fullPref); SE.select(); }
-    else { soft = v === '1'; store.set('cosmovolt_soft', soft ? '1' : '0'); SE.select(); }
+    else { setSoft(+v); SE.select(); }
     renderHangar();
     const n = uiEl.querySelector('[data-act="' + a + '"][data-v="' + v + '"]');
     if (n && lastInput === 'key') n.focus();
@@ -1322,10 +1341,20 @@ uiEl.addEventListener('click', e => {
   if (state === 'hangar') renderHangar();
 });
 uiEl.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') lastInput = 'touch'; });      // マウスで格納庫のボタンを押しても、タッチ扱いにしない
+function volInput(el) {              // 音量のつまみ。動かしている途中で画面を作り直すと指が外れるので、変わる所だけ書きかえる
+  setVol(+el.value);
+  el.nextElementSibling.textContent = vol + '%'; el.parentNode.classList.remove('off');
+  uiEl.querySelectorAll('[data-act="mute"]').forEach(b => b.classList.toggle('on', b.dataset.v === '0'));
+}
+uiEl.addEventListener('input', e => { if (e.target.id === 'vol') { ensureAudio(); volInput(e.target); } });
+uiEl.addEventListener('change', e => { if (e.target.id === 'vol') SE.item(); });      // 離したら、その大きさで鳴らしてみせる
 function uiKey(e) {                  // 格納庫はキーボードでも操作できる (矢印で移動、Enter で決定、Esc で戻る)
   lastInput = 'key'; ensureAudio();
-  const list = [...uiEl.querySelectorAll('button:not([disabled])')];
-  const i = list.indexOf(document.activeElement);
+  const list = [...uiEl.querySelectorAll('button:not([disabled]),input')], el = document.activeElement;
+  if (el && el.id === 'vol' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {      // 音量は左右で変え、上下でほかの項目へ移る
+    e.preventDefault(); el.value = vol + (e.code === 'ArrowRight' ? 1 : -1); volInput(el); if (!e.repeat) SE.item(); return;
+  }
+  const i = list.indexOf(el);
   if (['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft'].includes(e.code)) {
     e.preventDefault();
     const d = e.code === 'ArrowDown' || e.code === 'ArrowRight' ? 1 : -1;
@@ -1368,9 +1397,9 @@ reset();
 // =====================================================================
 function addShake(lv) {     // 1:小(縦だけ) 2:中(横も) 3:大  — 大きさだけでなくパターンも変える
   if (lv < shakeLv && shakeT > 0) return;
-  shakeLv = lv; shakeDur = [0, 0.14, 0.3, 0.65][lv]; shakeT = shakeDur; shakeAmp = [0, 3, 7, 14][lv] * (soft ? 0.3 : 1);
+  shakeLv = lv; shakeDur = [0, 0.14, 0.3, 0.65][lv]; shakeT = shakeDur; shakeAmp = soft ? 0 : [0, 3, 7, 14][lv];
 }
-function addFlash(v) { flash = Math.max(flash, v * (soft ? 0.3 : 1)); }
+function addFlash(v) { if (!soft) flash = Math.max(flash, v); }
 function stopFor(sec, fn) { hitStop = Math.max(hitStop, sec); if (fn) afterStop.push(fn); }
 function spark(x, y, n, col, spd, life) {     // (H-11) 寿命は短く、速度でカバー
   for (let i = 0; i < n; i++) {
@@ -2749,7 +2778,7 @@ function drawDecor(key) {
       ctx.globalAlpha = 0.18 + 0.16 * Math.sin(time * 2 + d.a); ctx.fillStyle = '#c9a23a'; ctx.fillRect(x, y, 2, 2); ctx.globalAlpha = 1;
     }
   }
-  if (B.kind === 'storm' && !soft) {      // 遠くの稲光。弱い光だけ。「ひかえめ」なら出さない
+  if (B.kind === 'storm' && !soft) {      // 遠くの稲光。弱い光だけ。「なし」なら出さない
     const k = (time % 5.3) / 0.35;
     if (k < 1) { ctx.fillStyle = 'rgba(130,110,210,' + 0.1 * (1 - k) + ')'; ctx.fillRect(-30, -30, W + 60, H + 60); }
   }
@@ -2923,7 +2952,7 @@ function drawHud() {
     shape([x, y - 9, x + 7, y + 7, x, y + 3, x - 7, y + 7], '#dff6ff', '#04101f');
   }
   // ボム
-  const bx = bombShake > 0 ? Math.sin(time * 80) * 4 : 0;
+  const bx = bombShake > 0 && !soft ? Math.sin(time * 80) * 4 : 0;
   const bn = Math.max(bombMax(), p.bombs);
   for (let i = 0; i < bn; i++) {                   // 空きも輪で見せる (C-3: あと何発 持てるかが分かる)
     const x = W - 18 - i * 20 + bx, y = H - 20, has = i < p.bombs;
@@ -2997,7 +3026,7 @@ function drawPause() {           // (J-10) いつでも止められる。設定�
   ctx.fillStyle = draft ? '#000000ee' : '#000c'; ctx.fillRect(0, 0, W, H);
   text({ menu: 'PAUSE', settings: '設定', help: '遊び方' }[pauseView], W / 2, H * 0.14, 40, '#fff');
   if (pauseView === 'help') drawPauseHelp();
-  else if (pauseView === 'settings') text('難易度は、格納庫の「設定」で変えられる', W / 2, 510, 12, '#9ab');
+  else if (pauseView === 'settings') text('難易度は、格納庫の「設定」で変えられる', W / 2, 574, 12, '#9ab');
   else {
     text('格納庫へ戻っても、集めたスクラップと経験値は残る', W / 2, 480, 12, '#9ab');
     text('今のルート：' + th().name + '　' + '★'.repeat(th().risk), W / 2, 530, 13, '#8cf');
@@ -3008,6 +3037,13 @@ function drawPause() {           // (J-10) いつでも止められる。設定�
     const on = i === pauseSel, ask = i === pauseAsk;
     ctx.fillStyle = ask ? '#5a1420' : r.act === 'resume' ? '#1f6fd0' : '#18284a'; ctx.fillRect(r.x, r.y, r.w, r.h);
     ctx.strokeStyle = on ? '#ffd23a' : '#5a86b8'; ctx.lineWidth = on ? 3 : 1.5; ctx.strokeRect(r.x, r.y, r.w, r.h);
+    if (r.act === 'vol') {                      // 音量は横のつまみ
+      const y = r.y + r.h / 2, k = (vol - 1) / 99, c = muted ? '#678' : '#8cf';
+      text(r.s, r.x + 42, y, 18, muted ? '#9ab' : '#fff'); text(vol + '%', r.x + r.w - 40, y, 17, muted ? '#9ab' : '#fff');
+      ctx.fillStyle = '#060b18'; ctx.fillRect(VOLB.x, y - 4, VOLB.w, 8); ctx.fillStyle = c; ctx.fillRect(VOLB.x, y - 4, VOLB.w * k, 8);
+      circle(VOLB.x + VOLB.w * k, y, 11, muted ? '#9ab' : '#fff');
+      return;
+    }
     text(ask ? 'もう一度押すと やめる' : typeof r.s === 'function' ? r.s() : r.s, r.x + r.w / 2, r.y + r.h / 2, 18, '#fff');
   });
 }
@@ -3021,7 +3057,7 @@ function drawPauseHelp() {       // 遊び方: 操作の一覧とコツ
     ['低速移動', 'Shift　ゆっくり動く＆正面に集中ショット'],
     ['ポーズ', 'P / Esc / 右上のボタン'],
     ['音 ON/OFF', 'M'],
-    ['ゆれ・光ひかえめ', 'V（いま：' + (soft ? 'ひかえめ' : 'ふつう') + '）'],
+    ['ゆれ・光', 'V（いま：' + SOFT_NAMES[soft] + '）'],
     ['全画面', 'F'],
   ];
   L.forEach((r, i) => { const y = 152 + i * 26; text(r[0], W / 2 - 70, y, 14, '#fd6', 'right'); text(r[1], W / 2 - 56, y, 13, '#dde', 'left'); });
