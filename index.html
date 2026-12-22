@@ -52,6 +52,10 @@ dd { margin: 0; }
 .worlds li { font-size: 15px; }
 .worlds span { display: block; margin-top: 6px; }
 
+#voice { --c: var(--ink); margin-top: clamp(72px, 10vw, 130px); }
+#voice h2 { font-size: clamp(28px, 3.8vw, 46px); line-height: 1.25; word-break: keep-all; }
+.note { margin: 12px 0 0; font-size: 15px; }
+
 footer { margin-top: clamp(40px, 6vw, 80px); }
 footer svg { display: block; width: 100%; height: clamp(170px, 22vw, 300px); }
 .sea { background: #123f7c; padding: 4px 0 40px; font-size: 15px; }
@@ -114,6 +118,13 @@ footer svg { display: block; width: 100%; height: clamp(170px, 22vw, 300px); }
         <li><img src="img/lander-uranus.jpg" width="1278" height="959" alt="" loading="lazy"><span>天王星の凍える風</span></li>
       </ul>
     </div>
+  </section>
+
+  <section id="voice" class="in">
+    <h2>遊んだ感想を<wbr>聞かせてください</h2>
+    <p class="lead">よかった所も、困った所も、次のゲーム作りの参考にします。ログインも名前もいりません。</p>
+    <a class="play" href="https://docs.google.com/forms/d/e/1FAIpQLSfURbjZ6nsekx6_3CUMm6A79CULUnwlSPeI1Up29LnJ5Ng0uw/viewform" target="_blank" rel="noopener">感想を送る</a>
+    <p class="note">Googleフォームが開きます。</p>
   </section>
 </main>
 
