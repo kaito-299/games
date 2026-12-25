@@ -256,5 +256,16 @@ footer .in { border-top: 1px solid #ffffff2e; padding-top: 24px; display: grid; 
   <p>音が出ます。各ゲームの設定で消せます。</p>
   <p>© 2026 ちいさなゲーム置き場</p>
 </div></footer>
+<script>
+// ブラウザが前に覚えた古いゲームを出さないように、押すたびにアドレスの後ろの数字を変える
+(function () {
+  var links = document.querySelectorAll('a[href^="cosmovolt/"], a[href^="hoshimeguri/"]');
+  function fresh() { this.href = this.getAttribute('href').split('?')[0] + '?v=' + Date.now(); }
+  for (var i = 0; i < links.length; i++) {
+    fresh.call(links[i]);
+    ['pointerdown', 'click'].forEach(function (t) { links[i].addEventListener(t, fresh); });
+  }
+})();
+</script>
 </body>
 </html>
