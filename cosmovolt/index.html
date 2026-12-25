@@ -144,7 +144,7 @@ const DEV_BUILD = false;             // ゲームを公開するときは false 
 const dev = {
   on: false, open: true, lock: false,         // lock: テスト用セーブを使っている間 true
   freeze: false, steps: 0, speed: 1,          // 静止・コマ送り・速さ
-  dmg: 1, heat: 0, rank: 1, theme: 'normal',  // 威力の倍率・固定する本気度・出撃の設定
+  dmg: 1, heat: 0, rank: 1, theme: 'normal',  // 威力の倍率・固定する激戦度・出撃の設定
   t: { box: true },                           // ON/OFF のスイッチ (god, bomb, life, …)
   sec: { time: true, self: true, enemy: true },   // 開いている見出し
   cfg: {},                                    // 数値調整で変えた値 { 名前: { v: 変えた値, base: もとの値 } }
@@ -193,6 +193,7 @@ const store = {
 // =====================================================================
 //  調整パラメータ (K-2/K-3: 調整する数値はプログラムの外に出してまとめる)
 // =====================================================================
+const HEAT_NAME = '激戦度';      // 画面に出す名前（変えるときは、ここだけ直す）
 const CFG = {
   // 【自機】
   playerSpeed: 300,       // 通常の移動速度
@@ -207,12 +208,12 @@ const CFG = {
   closeMul: 2,            // 近くで倒したときの得点の倍率 (威力の倍率は mods.nearMul)
   // 【かすり】(D-11: 引きつけるほど得)
   grazeDist: 24, grazeScore: 50,
-  // 【本気度】(B-5 悪魔の釜: 難しいほど報酬が増え、ミスすると下がる)
+  // 【激戦度】(B-5 悪魔の釜: 難しいほど報酬が増え、ミスすると下がる) エンドレス出撃だけのもの。ミッションでは いつも 0
   heatPerSec: 0.007, heatPerKill: 0.0015,
   heatLossMiss: 0.4, heatLossBomb: 0.08,
-  heatScore: 2.0,         // 本気度最大で得点 +200%
-  heatBullet: 0.2,        // 本気度最大で敵弾の速さ +20%
-  heatRate: 0.3,          // 本気度最大で敵の射撃頻度 +30%
+  heatScore: 2.0,         // 激戦度最大で得点 +200%
+  heatBullet: 0.2,        // 激戦度最大で敵弾の速さ +20%
+  heatRate: 0.3,          // 激戦度最大で敵の射撃頻度 +30%
   // 【敵の強さの基本】(B-29: 作り手の感覚より下げるぐらいでちょうどいい)
   bulletBase: 100, bulletPerStage: 10,   // 敵弾の速さ = 基本 + ステージ数×加算
   spawnBase: 3.0, spawnPerStage: 0.15, spawnMin: 1.0,    // 敵の出現間隔(秒)
@@ -556,6 +557,8 @@ try { hints = JSON.parse(store.get('cosmovolt_hints', '{}')) || {}; } catch (e) 
 const stars = [];
 for (let i = 0; i < 90; i++) stars.push({ x: rnd(0, W), y: rnd(0, H), z: 1 + (i % 3) });
 
+const heatOn = () => mission.type === 'endless';
+function addHeat(v) { heat = heatOn() ? clamp(heat + v, 0, D().heatMax) : 0; }
 const scoreMul = () => D().score * (1 + heat * CFG.heatScore) * mods.score * (th().score || 1);
 const bulletMul = () => D().bullet * (1 + heat * CFG.heatBullet) * mods.bullet;
 const rateMul = () => D().rate / (1 + heat * CFG.heatRate) * (th().rate || 1);
@@ -807,7 +810,8 @@ const MTYPES = {
 const ENDLESS = { type: 'endless', rank: 1, theme: 'normal', slot: -1 };
 // 【ミッションの評価】得点で S/A/B/C が決まり、よい評価ほど報酬のスクラップが増える (B-1: 危ないことをするほど得、をミッションでも成り立たせる)
 //  par: ランク1・NORMAL で S になる得点。ランクと難易度の得点倍率は差し引いて比べるので、どのランクでも同じ手ごたえになる
-const GRADE_PAR = { boss: 150000, hunt: 55000, escort: 80000, survive: 90000, collect: 62000 };
+const GRADE_PAR = { boss: 81000, hunt: 40000, escort: 50000, survive: 58000, collect: 42000 };
+const OLD_PAR = { boss: 150000, hunt: 55000, escort: 80000, survive: 90000, collect: 62000 };      // ミッションにも激戦度があったころの基準 (前の自己ベストを直すのに使う)
 const GRADES = [      // k: par の何割で取れるか / bonus: 報酬スクラップの上乗せ
   { g: 'S', k: 1,    bonus: 0.6, col: '#ffd23a' },
   { g: 'A', k: 0.65, bonus: 0.3, col: '#ff8fc0' },
@@ -839,6 +843,10 @@ function fixProg() {
   if (!prog.xp || typeof prog.xp !== 'object') { prog.xp = {}; changed = true; }
   for (const f of FRAME_IDS) if (!(prog.xp[f] >= 0)) prog.xp[f] = 0;
   if (!prog.best || typeof prog.best !== 'object') prog.best = {};
+  if (!prog.noHeat) {                // 激戦度で増えていたころの自己ベストを、いまの基準に合わせて1回だけ直す (S/A/B/C は変わらない)
+    for (const k in prog.best) { const t = k.split('_')[1]; if (OLD_PAR[t]) prog.best[k] = Math.ceil(prog.best[k] * GRADE_PAR[t] / OLD_PAR[t] / 10) * 10; }
+    prog.noHeat = 1; changed = true;
+  }
   if (prog.loadout) {                // 装備が1組だけだったころのセーブ: その装備を どの機体にも積んでおく
     const L = prog.loadout;
     if (FRAME_IDS.includes(L.body)) prog.body = L.body;
@@ -904,6 +912,7 @@ function startMission(def) {
   ensureAudio(); lastDef = def;
   reset(); state = 'play'; uiEl.style.display = 'none'; dev.freeze = false;
   mission = Object.assign({}, def, { t: 0, got: 0, scrap: 0, parts: [], done: null, capT: 2, ev0: 0, ev1: 0 });
+  addHeat(0);                         // ミッションなら 0 にする (HARD は はじめから少し入っているため)
   stage = def.rank; theme = def.theme || 'normal'; rollEvents();
   applyLoadout();
   escort = def.type === 'escort' ? { x: W / 2, y: H - 200, hp: 150, maxHp: 150, t: 0, hit: 0 } : null;
@@ -1573,7 +1582,7 @@ function useBomb(auto) {
   if (on && !auto) { SE.buzzer(); bombShake = 0.3; pop(p.x, p.y - 34, 'ボムの効果中', '#9ab', 12); return; }     // 貴重なボムを 2発つづけて むだにしない
   const fr = p.frame, BM = BOMBS[fr], k = fr === 'assault' ? 1.6 : fr === 'guardian' ? 0.8 : fr === 'counter' ? 0.6 : 1;   // 専用ボムの攻撃力 (最初の一撃)
   p.bombs--; p.inv = Math.max(p.inv, (fr === 'assault' ? 1.4 : 2.2) * (mods.bomb > 1 ? 1.5 : 1)); stageBomb = true;
-  heat = Math.max(0, heat - CFG.heatLossBomb);                    // ボムは安全だが本気度(倍率)が少し下がる
+  addHeat(-CFG.heatLossBomb);                    // ボムは安全だが激戦度(倍率)が少し下がる
   const nShots = eShots.length;
   for (const b of eShots) spark(b.x, b.y, 2, BM ? BM.col : '#8ff', 90, 0.25);
   eShots.length = 0;
@@ -1781,7 +1790,7 @@ function playerHit(src) {
     explode(p.x, p.y, 46, '#6ff'); addFx('ring', p.x, p.y, { s: 170, col: '#6ff', d: 0.5 });
     SE.dead(); addShake(3);
     p.lives--; p.dead = CFG.respawnTime; stageMiss = true; p.dome = p.raid = p.sink = 0; skillT = 0;
-    heat = Math.max(0, heat - CFG.heatLossMiss);                  // (B-5) やられると難度が自然に下がる
+    addHeat(-CFG.heatLossMiss);                  // (B-5) やられると難度が自然に下がる
     if (p.power > 1) dropItem(p.x, p.y - 30, 'P');
     p.power = Math.max(1, p.power - 1);
     eShots.length = 0; ceaseT = CFG.respawnTime + CFG.ceaseTime;  // (B-14) 復活直後に襲われないように
@@ -1806,7 +1815,7 @@ function kill(e) {
   if (p.raid > 0) p.raidN = (p.raidN || 0) + 1;      // 爆撃(攻撃型のボム)中: 倒すほど とどめが強くなる
   if (p.frame === 'assault') addSkill(CFG.skillPerKill * cm);      // オーバードライブのゲージ: 近くで倒すほど多く貯まる
   if (kills >= 100) unlock('kill100');
-  heat = Math.min(D().heatMax, heat + CFG.heatPerKill * cm);
+  addHeat(CFG.heatPerKill * cm);
   if (e.type === 'boss') { killBoss(e); return; }
   e.dead = true;
   const got = addScore(T.score * stage * cm);
@@ -2193,7 +2202,7 @@ function updateGame(dt) {
   if (starSeqT > 0) { starSeqT -= dt; if (starSeqT <= 0) starSeq = 0; }
   for (const t of timers) { t.t -= dt; if (t.t <= 0) t.fn(); }
   timers = timers.filter(t => t.t > 0);
-  if (bossState === 0 || bossState === 2) heat = Math.min(D().heatMax, heat + CFG.heatPerSec * dt);
+  if (bossState === 0 || bossState === 2) addHeat(CFG.heatPerSec * dt);
 
   // --- 自機 ---
   if (p.dead > 0) {
@@ -2925,9 +2934,11 @@ function drawHud() {
   }
   text('SCORE', 12, 20, 11, '#8cf', 'left');
   text(String(Math.round(dispScore)).padStart(8, '0'), 12, 40, 21, '#fff', 'left');      // (J-8) 大事なものを大きく
-  const m = 1 + heat * CFG.heatScore, hk = D().heatMax > 0 ? heat / D().heatMax : 0;     // 本気度だけの倍率 (難易度・空域・カードの得点倍率は入れない)
-  text('本気度 ×' + m.toFixed(1), 12, 60, 12, hk > 0.8 ? '#ff6a5a' : hk > 0.4 ? '#fd6' : '#bcd', 'left');
+  if (heatOn()) {
+  const m = 1 + heat * CFG.heatScore, hk = D().heatMax > 0 ? heat / D().heatMax : 0;     // 激戦度だけの倍率 (難易度・空域・カードの得点倍率は入れない)
+  text(HEAT_NAME + ' ×' + m.toFixed(1), 12, 60, 12, hk > 0.8 ? '#ff6a5a' : hk > 0.4 ? '#fd6' : '#bcd', 'left');
   bar(96, 57, 54, 5, hk, hk > 0.8 ? '#ff6a5a' : '#fd6');
+  }
   const best = mission.type === 'endless' ? hi : bestOf(mission);      // ミッションでは、そのミッションの自己ベスト
   if (GRADE_PAR[mission.type]) { const gr = missionGrade(mission, score); text('評価 ' + gr.g, 60, 20, 12, gr.col, 'left'); }
   text(mission.type === 'endless' ? 'HI' : 'BEST', W / 2, 20, 11, '#8cf'); text(String(Math.max(best, score)).padStart(8, '0'), W / 2, 40, 15, '#fd6');
@@ -3064,10 +3075,10 @@ function drawPauseHelp() {       // 遊び方: 操作の一覧とコツ
   const T = [
     '● 敵の近くで撃つと、威力も得点も 2倍',
     '● 敵弾にかすると スキルゲージが貯まる。次の1UPは ' + nextExtend + '点',
-    '● 生き延びるほど「本気度」が上がり、敵も得点も強くなる',
+    heatOn() && '● 生き延びるほど「' + HEAT_NAME + '」が上がり、敵も得点も強くなる',
     '● ボムは強いが ' + bombMax() + '発までしか持てない。ここぞという時に使おう',
-    '● ミスやボムで本気度は下がる（難しすぎたら自然に楽になる）',
-  ];
+    heatOn() && '● ミスやボムで' + HEAT_NAME + 'は下がる（難しすぎたら自然に楽になる）',
+  ].filter(Boolean);
   T.forEach((s, i) => text(s, 34, 396 + i * 22, 12.5, '#cde', 'left'));
 }
 function drawTitle() {           // タイトルはシンプルに: ロゴ・出撃する機体・スタートだけ (難易度などは格納庫の「設定」へ)
@@ -3110,7 +3121,7 @@ const DEV_CFG = {                              // 数値調整に出す名前。
   '敵': { bulletBase: '敵弾の速さ', bulletPerStage: '敵弾の速さ：ステージごとに＋', spawnBase: '敵が出る間隔（秒）', spawnPerStage: '出る間隔：ステージごとに−', spawnMin: '出る間隔の最短', bulletCap: '敵弾の上限', bulletCapPerStage: '敵弾の上限：ステージごとに＋', gruntShooter: '小型が撃つ割合（0〜1）', safeStart: '最初に撃ってこない秒数', powerDrop: 'パワーアップを落とす確率（0〜1）', powerSure1: 'POWER 1：必ず出るまでの数', powerSure2: 'POWER 2：必ず出るまでの数' },
   'ボス（次に出るボスから）': { bossHpBase: '体力', bossHpPerStage: '体力：ステージごとに＋', bossDpsCap: '1秒に入るダメージの上限', bossArmor: 'コアが閉じている時のダメージ倍率', turretHp: '砲台の体力', turretHpPerStage: '砲台の体力：ステージごとに＋' },
   '得点・かすり': { closeMul: '近くで倒した時の得点の倍率', grazeDist: 'かすりの距離', grazeScore: 'かすりの得点', extendFirst: '最初の 1UP の得点 ＊', extendEvery: '次からの 1UP の間隔' },
-  '本気度': { heatPerSec: '1秒ごとに上がる量', heatPerKill: '1体倒すごとに上がる量', heatLossMiss: 'ミスで下がる量', heatLossBomb: 'ボムで下がる量', heatScore: '最大のときの得点＋', heatBullet: '最大のときの敵弾の速さ＋', heatRate: '最大のときの敵の連射＋' },
+  [HEAT_NAME]: { heatPerSec: '1秒ごとに上がる量', heatPerKill: '1体倒すごとに上がる量', heatLossMiss: 'ミスで下がる量', heatLossBomb: 'ボムで下がる量', heatScore: '最大のときの得点＋', heatBullet: '最大のときの敵弾の速さ＋', heatRate: '最大のときの敵の連射＋' },
   '機体': { assaultHit: '攻撃型：当たり判定の倍率 ＊', cannonInterval: '攻撃型：大砲の間隔（秒） ＊', cannonDmg: '攻撃型：大砲の威力', heatStep: '攻撃型：ヒートシンクの秒数', guardHp: '防御型：盾の耐久 ＊', guardRegen: '防御型：盾の回復（秒） ＊', guardBreak: '防御型：壊れた盾が戻る秒数', guardR: '防御型：盾の半径', counterNeed: '技巧型：反撃に必要な数 ＊', counterMissiles: '技巧型：反撃ミサイルの数 ＊' },
   'ボム・スキル': { skillPerHit: '攻撃型：ゲージ／1発当てる', skillHitCap: '攻撃型：当てて貯まる上限（1秒）', skillPerKill: '攻撃型：ゲージ／1体倒す', skillPerBlock: '防御型：ゲージ／1発防ぐ', skillPerGraze: '技巧型：ゲージ／1発かする', skillGrazeOther: '攻撃・防御型：ゲージ／1発かする', slowR: 'スローの範囲', slowK: 'スローの速さ（0〜1）', raidTime: '爆撃の秒数', raidEvery: '爆撃：ミサイルの間隔（秒）', raidDmg: '爆撃：1発のダメージ', raidBossDmg: '爆撃：1発のダメージ（ボス）', raidR: '爆撃：爆風の半径', raidFin: 'とどめの威力', raidFinPer: 'とどめ：倒した敵1体ごとに＋', raidFinMax: 'とどめの威力の上限',
     sinkTime: '吸収の秒数', sinkR: '吸収：弾が消える半径', sinkDmg: '吸収：撃ち返すミサイルの威力', sinkFin: '一斉反撃の基本の数', sinkFinMax: '一斉反撃の数の上限', sinkFinDmg: '一斉反撃：1発の威力',
@@ -3211,7 +3222,7 @@ function devBuild() {
       devRow('パワー', chips('power', [[1, '1'], [2, '2'], [3, '3'], [4, '最大　F4']], 'play')) +
       devRow('残機', devBtn('lives', -1, '−', 'play') + devBtn('lives', 1, '＋', 'play')) +
       devRow('ボム', devBtn('bombs', -1, '−', 'play') + devBtn('bombs', 1, '＋', 'play')) +
-      devRow('本気度', '<input type="range" data-d="heat" aria-label="本気度" min="0" max="1" step="0.01">' + devTog('heat', '固定'))],
+      devRow(HEAT_NAME, '<input type="range" data-d="heat" aria-label="' + HEAT_NAME + '" min="0" max="1" step="0.01">' + devTog('heat', '固定', 'エンドレス出撃だけ'))],
     ['enemy', '敵', devRow('', devTog('noSpawn', '出てこない') + devTog('noShoot', '撃たない', 'ボスのレーザーと突進は のぞく') + devTog('hold', '動かない')) +
       devRow('出す', chips('spawn', [['grunt', '小型'], ['zig', '跳ね返り'], ['tank', '硬い'], ['sniper', '狙撃'], ['block', '岩'], ['wave', '編隊']], 'play')) +
       devRow('できごと', chips('event', [['bonus', 'ボーナス'], ['supply', '補給機'], ['gold', 'レア敵'], ['meteor', '隕石']], 'play')) +
@@ -3343,7 +3354,7 @@ devEl.addEventListener('mousedown', ev => { if (ev.target.closest('button')) ev.
 devEl.addEventListener('input', ev => {
   const i = ev.target, row = i.closest('.dc');
   if (row && i.value !== '') devSetCfg(row.dataset.k, +i.value, i);
-  else if (i.dataset.d === 'heat') { dev.heat = +i.value; heat = dev.heat * D().heatMax; }
+  else if (i.dataset.d === 'heat') { dev.heat = +i.value; heat = heatOn() ? dev.heat * D().heatMax : 0; }
 });
 devEl.addEventListener('change', ev => {       // 決まったらゲームの操作に戻る
   const row = ev.target.closest('.dc');
@@ -3378,7 +3389,7 @@ function devStep(dt) {
   if (t.bomb) p.bombs = bombMax();
   if (t.life) p.lives = Math.max(p.lives, D().lives);
   if (t.skill && skillT <= 0) skillG = 1;
-  if (t.heat) heat = dev.heat * D().heatMax;
+  if (t.heat && heatOn()) heat = dev.heat * D().heatMax;
   if (t.noSpawn) spawnT = Math.max(spawnT, 0.5);
   if (t.noShoot) ceaseT = Math.max(ceaseT, 0.3);
   if (t.god && escort) escort.hp = escort.maxHp;
@@ -3411,7 +3422,7 @@ function devSync() {               // ボタンの見た目を、いまのゲー
   info[0].textContent = 'FPS ' + Math.round(devFps) + (play ? '　敵 ' + enemies.length + '　敵弾 ' + eShots.length + '　自弾 ' + pShots.length + '　効果 ' + (fx.length + parts.length) : '');
   info[1].textContent = !play ? '出撃していない'
     : b ? 'ボス ' + (b.form + 1) + '/3 ' + FORM_NAMES[b.kinds[b.form]] + '（' + b.act + '）　体力 ' + Math.ceil(b.hp) + '/' + b.maxHp + (b.open ? '　コア開' : '')
-    : '時間 ' + (timed ? mission.t : stageT).toFixed(1) + '秒　本気度 ' + heat.toFixed(2) + '　次の敵 ' + Math.max(0, spawnT).toFixed(1) + '秒';
+    : '時間 ' + (timed ? mission.t : stageT).toFixed(1) + '秒　' + (heatOn() ? HEAT_NAME + ' ' + heat.toFixed(2) + '　' : '') + '次の敵 ' + Math.max(0, spawnT).toFixed(1) + '秒';
   info[2].textContent = devMsgT > 0 ? devMsg : dev.freeze && play ? '静止中　 , で再開　 . でコマ送り' : '';
 }
 function devDrawBoxes() {          // 当たり判定。計算に使っている大きさと同じ円を描く
